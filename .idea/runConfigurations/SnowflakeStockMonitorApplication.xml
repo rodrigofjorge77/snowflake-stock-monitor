@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="SnowflakeStockMonitorApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <option name="SPRING_BOOT_MAIN_CLASS" value="org.projeto.snowflakestockmonitor.SnowflakeStockMonitorApplication" />
+    <option name="VM_PARAMETERS" value="--add-opens=java.base/java.nio=ALL-UNNAMED" />
+    <option name="ACTIVE_PROFILES" value="dev" />
+    <module name="snowflake-stock-monitor" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
