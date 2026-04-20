@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Monitor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:        #080b12;
+            --surface:   #0e1220;
+            --surface2:  #141829;
+            --border:    #1e2438;
+            --text:      #e2e8f0;
+            --muted:     #64748b;
+            --green:     #22c55e;
+            --yellow:    #f59e0b;
+            --red:       #ef4444;
+            --accent:    #6366f1;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 28px 32px 48px;
+        }
+
+        /* ── HEADER ── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 12px; }
+
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--accent), #818cf8);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .header-title h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+        .header-title p { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+
+        .header-right { display: flex; align-items: center; gap: 20px; }
+
+        .connection-badge {
+            display: flex; align-items: center; gap: 7px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 6px 14px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--muted);
+            transition: all 0.3s;
+        }
+        .connection-badge.connected { color: var(--green); border-color: #22c55e33; }
+        .connection-badge.disconnected { color: var(--red); border-color: #ef444433; }
+
+        .pulse {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--muted);
+            flex-shrink: 0;
+        }
+        .connected .pulse {
+            background: var(--green);
+            box-shadow: 0 0 0 0 #22c55e88;
+            animation: pulse-green 1.8s infinite;
+        }
+        .disconnected .pulse { background: var(--red); }
+
+        @keyframes pulse-green {
+            0%   { box-shadow: 0 0 0 0 #22c55e66; }
+            70%  { box-shadow: 0 0 0 7px #22c55e00; }
+            100% { box-shadow: 0 0 0 0 #22c55e00; }
+        }
+
+        #last-update { font-size: 0.75rem; color: var(--muted); }
+
+        /* ── SUMMARY CARDS ── */
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .stat {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .stat-icon {
+            width: 38px; height: 38px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .stat-icon.total  { background: #6366f122; color: var(--accent); }
+        .stat-icon.green  { background: #22c55e22; color: var(--green); }
+        .stat-icon.yellow { background: #f59e0b22; color: var(--yellow); }
+        .stat-icon.red    { background: #ef444422; color: var(--red); }
+
+        .stat-body p  { font-size: 0.7rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+        .stat-body h2 { font-size: 1.6rem; font-weight: 800; line-height: 1.1; margin-top: 2px; }
+
+        /* ── GRID ── */
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 14px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.4s;
+            cursor: default;
+        }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 12px 32px #00000066; }
+
+        /* glow top bar */
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            border-radius: 16px 16px 0 0;
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        .card.level-GREEN::before  { background: var(--green);  opacity: 1; }
+        .card.level-YELLOW::before { background: var(--yellow); opacity: 1; }
+        .card.level-RED::before    { background: var(--red);    opacity: 1; }
+
+        .card.level-GREEN  { border-color: #22c55e30; }
+        .card.level-YELLOW { border-color: #f59e0b30; }
+        .card.level-RED    { border-color: #ef444430; }
+
+        /* subtle background tint */
+        .card.level-GREEN  { background: linear-gradient(160deg, #22c55e08 0%, var(--surface) 60%); }
+        .card.level-YELLOW { background: linear-gradient(160deg, #f59e0b08 0%, var(--surface) 60%); }
+        .card.level-RED    { background: linear-gradient(160deg, #ef444408 0%, var(--surface) 60%); }
+
+        .card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .card-name {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.3;
+            flex: 1;
+        }
+
+        .level-badge {
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 0.07em;
+            padding: 3px 8px;
+            border-radius: 999px;
+            flex-shrink: 0;
+        }
+        .level-badge.GREEN  { background: #22c55e22; color: var(--green); }
+        .level-badge.YELLOW { background: #f59e0b22; color: var(--yellow); }
+        .level-badge.RED    { background: #ef444422; color: var(--red); }
+
+        .card-qty {
+            font-size: 2.4rem;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.03em;
+        }
+        .card-qty.GREEN  { color: var(--green); }
+        .card-qty.YELLOW { color: var(--yellow); }
+        .card-qty.RED    { color: var(--red); }
+
+        .card-qty span { font-size: 0.8rem; font-weight: 500; color: var(--muted); margin-left: 4px; }
+
+        /* progress bar */
+        .stock-bar-track {
+            height: 4px;
+            background: var(--border);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .stock-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.6s ease;
+        }
+        .stock-bar-fill.GREEN  { background: var(--green); }
+        .stock-bar-fill.YELLOW { background: var(--yellow); }
+        .stock-bar-fill.RED    { background: var(--red); }
+
+        /* semáforo */
+        .traffic-light {
+            display: flex;
+            gap: 7px;
+            align-items: center;
+        }
+
+        .light {
+            width: 12px; height: 12px;
+            border-radius: 50%;
+            background: var(--border);
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .light.on-red    { background: var(--red);    box-shadow: 0 0 8px var(--red); }
+        .light.on-yellow { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+        .light.on-green  { background: var(--green);  box-shadow: 0 0 8px var(--green); }
+
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .product-id { font-size: 0.68rem; color: var(--muted); }
+
+        /* empty state */
+        #empty {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding: 80px 0;
+            color: var(--muted);
+        }
+        #empty .empty-icon { font-size: 2.5rem; opacity: 0.4; }
+        #empty p { font-size: 0.9rem; }
+
+        /* section title */
+        .section-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 14px;
+        }
+
+        /* scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-left">
+        <div class="logo-icon">📦</div>
+        <div class="header-title">
+            <h1>Stock Monitor</h1>
+            <p>Monitoramento em tempo real · Snowflake</p>
+        </div>
+    </div>
+    <div class="header-right">
+        <span id="last-update"></span>
+        <div id="conn-badge" class="connection-badge disconnected">
+            <div class="pulse"></div>
+            <span id="conn-label">Desconectado</span>
+        </div>
+    </div>
+</header>
+
+<!-- Summary -->
+<div class="summary">
+    <div class="stat">
+        <div class="stat-icon total">🗂</div>
+        <div class="stat-body"><p>Total</p><h2 id="s-total">—</h2></div>
+    </div>
+    <div class="stat">
+        <div class="stat-icon green">✅</div>
+        <div class="stat-body"><p>Normal</p><h2 id="s-green" style="color:var(--green)">—</h2></div>
+    </div>
+    <div class="stat">
+        <div class="stat-icon yellow">⚠️</div>
+        <div class="stat-body"><p>Atenção</p><h2 id="s-yellow" style="color:var(--yellow)">—</h2></div>
+    </div>
+    <div class="stat">
+        <div class="stat-icon red">🚨</div>
+        <div class="stat-body"><p>Crítico</p><h2 id="s-red" style="color:var(--red)">—</h2></div>
+    </div>
+</div>
+
+<p class="section-label">Produtos</p>
+
+<div id="grid">
+    <div id="empty">
+        <div class="empty-icon">📡</div>
+        <p>Aguardando dados do servidor...</p>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+<script>
+    const badge     = document.getElementById('conn-badge');
+    const connLabel = document.getElementById('conn-label');
+    const lastUpd   = document.getElementById('last-update');
+    const grid      = document.getElementById('grid');
+    const MAX_BAR   = 60; // quantidade que representa 100% da barra
+
+    const label = { GREEN: 'Normal', YELLOW: 'Atenção', RED: 'Crítico' };
+
+    function connect() {
+        const socket = new SockJS('/ws');
+        const client = Stomp.over(socket);
+        client.debug = null;
+
+        client.connect({}, () => {
+            badge.className = 'connection-badge connected';
+            connLabel.textContent = 'Conectado';
+
+            client.subscribe('/topic/stock', msg => {
+                const alerts = JSON.parse(msg.body);
+                renderAlerts(alerts);
+                lastUpd.textContent = new Date().toLocaleTimeString('pt-BR');
+            });
+        }, () => {
+            badge.className = 'connection-badge disconnected';
+            connLabel.textContent = 'Reconectando...';
+            setTimeout(connect, 5000);
+        });
+    }
+
+    function renderAlerts(alerts) {
+        if (!alerts || alerts.length === 0) {
+            grid.innerHTML = '<div id="empty"><div class="empty-icon">📭</div><p>Nenhum produto encontrado.</p></div>';
+            updateSummary([], [], []);
+            return;
+        }
+
+        const green  = alerts.filter(a => a.level === 'GREEN');
+        const yellow = alerts.filter(a => a.level === 'YELLOW');
+        const red    = alerts.filter(a => a.level === 'RED');
+        updateSummary(green, yellow, red);
+
+        // ordena: crítico → atenção → normal
+        const sorted = [...red, ...yellow, ...green];
+
+        grid.innerHTML = sorted.map(a => {
+            const pct = Math.min(100, Math.round((a.stockQuantity / MAX_BAR) * 100));
+            return `
+            <div class="card level-${a.level}">
+                <div class="card-header">
+                    <div class="card-name">${a.productName}</div>
+                    <span class="level-badge ${a.level}">${label[a.level]}</span>
+                </div>
+                <div class="card-qty ${a.level}">${a.stockQuantity}<span>un.</span></div>
+                <div class="stock-bar-track">
+                    <div class="stock-bar-fill ${a.level}" style="width:${pct}%"></div>
+                </div>
+                <div class="card-footer">
+                    <div class="traffic-light">
+                        <div class="light ${a.level === 'RED'    ? 'on-red'    : ''}"></div>
+                        <div class="light ${a.level === 'YELLOW' ? 'on-yellow' : ''}"></div>
+                        <div class="light ${a.level === 'GREEN'  ? 'on-green'  : ''}"></div>
+                    </div>
+                    <span class="product-id">#${a.productId}</span>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function updateSummary(green, yellow, red) {
+        document.getElementById('s-total').textContent  = green.length + yellow.length + red.length;
+        document.getElementById('s-green').textContent  = green.length;
+        document.getElementById('s-yellow').textContent = yellow.length;
+        document.getElementById('s-red').textContent    = red.length;
+    }
+
+    connect();
+</script>
+</body>
+</html>
