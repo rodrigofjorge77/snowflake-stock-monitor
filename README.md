@@ -5,15 +5,48 @@ Um scheduler consulta o banco a cada 10 segundos e envia alertas via STOMP para 
 
 ---
 
-## Como funciona
+## Arquitetura
 
+```mermaid
+flowchart TD
+    SF[(Snowflake\nSTOCK_DB.PUBLIC.PRODUCT)]
+
+    subgraph backend["Spring Boot — Backend"]
+        SCH["⏱ StockScheduler\n@Scheduled 10s"]
+        SVC["⚙️ StockAlertService\nGREEN › 30 · YELLOW 10–30 · RED ‹ 10"]
+        REPO["🗄 ProductRepository\nJdbcTemplate"]
+        PUB["📡 WebSocketPublisher\nSimpMessagingTemplate"]
+        WS["🔌 WebSocket Broker\n/topic/stock"]
+    end
+
+    subgraph frontend["Browser — Frontend"]
+        DASH["🖥 Dashboard HTML\nSockJS + STOMP.js"]
+        UI1["🟢 Card GREEN"]
+        UI2["🟡 Card YELLOW"]
+        UI3["🔴 Card RED"]
+    end
+
+    SF -->|"SQL SELECT"| REPO
+    REPO --> SVC
+    SCH -->|"dispara"| SVC
+    SVC --> PUB
+    PUB --> WS
+    WS -->|"WebSocket"| DASH
+    DASH --> UI1
+    DASH --> UI2
+    DASH --> UI3
+
+    style SF fill:#29b5e8,color:#000,stroke:#1a8ab5
+    style backend fill:#1e2438,stroke:#6366f1,color:#e2e8f0
+    style frontend fill:#1a2a1a,stroke:#22c55e,color:#e2e8f0
+    style UI1 fill:#166534,stroke:#22c55e,color:#fff
+    style UI2 fill:#78350f,stroke:#f59e0b,color:#fff
+    style UI3 fill:#7f1d1d,stroke:#ef4444,color:#fff
 ```
-Snowflake (PRODUCT table)
-  └─▶ JdbcTemplate @ 10s
-      └─▶ StockAlertService → classifica GREEN / YELLOW / RED
-          └─▶ WebSocketPublisher → /topic/stock
-              └─▶ Dashboard HTML (SockJS + STOMP.js)
-```
+
+---
+
+## Como funciona
 
 ---
 
