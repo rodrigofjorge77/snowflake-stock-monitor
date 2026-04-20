@@ -1,0 +1,22 @@
+services:
+  stock-monitor:
+    build: .
+    image: snowflake-stock-monitor:latest
+    container_name: stock-monitor
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: ${SNOWFLAKE_URL}
+      SPRING_DATASOURCE_USERNAME: ${SNOWFLAKE_USER}
+      SPRING_DATASOURCE_PASSWORD: ${SNOWFLAKE_PASSWORD}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: net.snowflake.client.jdbc.SnowflakeDriver
+      STOCK_ALERT_GREEN_THRESHOLD: ${GREEN_THRESHOLD:-30}
+      STOCK_ALERT_YELLOW_THRESHOLD: ${YELLOW_THRESHOLD:-10}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

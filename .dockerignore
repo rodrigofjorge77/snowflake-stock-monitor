@@ -1,0 +1,10 @@
+target/
+.git/
+.idea/
+*.iml
+.mvn/wrapper/maven-wrapper.jar
+
+# nunca copiar credenciais para a imagem
+**application-dev.properties
+**application-prod.properties
+.env
